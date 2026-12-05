@@ -1,49 +1,115 @@
-# Faers-safety-review-Q3-2026-
-End-to-end analysis of real FDA adverse drug event reports (FAERS, Q3 2026): data cleaning in Python, SQL analysis in MySQL, and an interactive Power BI dashboard on drug safety, side effects and report seriousness.
+FDA Adverse Event Safety Review: FAERS Q3 2026
 
-Question
+Project Overview
 
-Who is reporting adverse drug events, which drugs and side effects appear most often, and how serious are the reports?
+This project is an end-to-end analysis of real-world adverse drug event reports from the FDA Adverse Event Reporting System (FAERS) for the third quarter of 2026. It covers 421403 reports reports and about 1.36 million reported reactions.
 
-Data
+The goal is to show how public, spontaneous reporting data can be taken from raw text files to a decision-ready dashboard: which drugs and side effects are reported most often, how serious the reports are, and who is reporting.
 
-Source:  FDA Adverse Event Reporting System (FAERS), quarterly ASCII files for Q3 2026
-Tables used: DEMO (patient and report details), DRUG (drugs taken), REAC (side effects), OUTC (serious outcomes)
-Scale: [FILL: total reports after cleaning] reports and about 1.36 million reaction records
-Not included in this report:  the raw data files (too large for GitHub). Download them from the FDA FAERS page and place them in `Data/raw/`.
+Each stage uses the tool best suited to it: Python for cleaning, MySQL for storage and analysis, and Power BI for presentation.
 
-Method
+Workflow: Raw FAERS files → Exploration (Python) → Cleaning and deduplication (Python) → Loading into MySQL → SQL analysis and staging tables → Power BI dashboard → Written summary
 
-1. Explore  - Python (pandas), inspected each table, checked missing values and structure 
-2. Clean - Python (pandas), kept only the latest version of each case, converted age to years, standardized sex, flagged impossible ages as missing, kept unknown values labelled instead of deleting them 
-3. Load - Python (SQL Alchemy) to MySQL, loaded clean tables with explicit column types 
-4. Analyse - SQL , Joins, grouping, and indexes; staging tables for primary suspect drugs and serious cases |
-5. Visualize | Power BI | One-page dashboard with KPI cards, demographics, side effects, and a drug filter |
+Important: This project is for educational and portfolio purposes. Report counts reflect reporting patterns, not incidence, risk, or proven causation. See Limitations.
 
-Key findings
+Objectives
 
-1. Report volume: 421403 reports. Tirzepatide and semaglutide have the most reports as the primary suspect drug.
-2. Seriousness: 220002 or 52.2% of reports record at least one serious outcome. Cancer drugs and immunosuppressants (for example carboplatin, bevacizumab, pembrolizumab, mycophenolate, infliximab) have the highest serious shares.
-3. Side effects: After separating usage issues (such as "Off label use" and "Drug ineffective") from clinical events, the most reported clinical events include pruritus, rash, vomiting, and pyrexia.
-4. Data gaps: 18.1%  of reports have no recorded sex and 36% have no recorded age, which limits demographic comparisons.
+1.Understand the structure of the FAERS tables and how they link through a shared report ID
+2.Clean the data without silently losing records
+3.Identify the most frequently reported drugs and side effects
+4.Measure the share of reports with a serious outcome, overall and by drug
+5.Separate genuine clinical events from usage issues such as off-label use
+6.Present the results in a dashboard that a non-technical reader can use
 
- Interpretation
+Data 
 
-1. GLP-1 drugs lead the report counts, tirzepatide and semaglutide are very widely used, and newer, high-profile drugs tend to attract more reporting. High report counts reflect usage and attention as well as safety. Vomiting appearing among the top clinical events is consistent with the known gastrointestinal effects of this drug class.
-2. A high serious share does not mean a drug is more dangerous, oncology and immunosuppressant drugs are given to very ill patients, so the reports tend to involve serious outcomes whatever the drug's own risk. Comparing drugs fairly would need exposure data.
-3. Clozapine ranks near the top for serious share, this fits its profile: it is a drug with well-known serious adverse effects that require monitoring, and reports are likely to flag those.
-4. Generic terms are not safety signals, terms like "Off label use", "Drug ineffective", and "Product dose omission issue" describe how a product was used, not a body reaction, so the dashboard separates them from clinical events.
+-Source - FDA FAERS Public Dashboard
+-Tables used - 	DEMO (report and patient details), DRUG (drugs taken), REAC (reactions), OUTC (serious outcomes)
+-Scale - 421403 reports after deduplication; 1,362,203 reaction records across 421,403 reports in the reaction file
+
+Methodology
+1. Exploration (Python, pandas)
+
+Each table was loaded and inspected for size, columns, and missing values. Key findings at this stage: a report can have several reactions and several drugs, and the same case can appear in multiple versions.
+
+2. Cleaning (Python, pandas)
+
+-Kept only the latest version of each case so no case is counted twice
+-Converted age to years from mixed units (years, months, days, decades) and set impossible ages (outside 0 to 120) to missing
+-Standardized sex to Male, Female, or Unknown
+-Kept missing values and labeled them as Unknown instead of deleting rows
+-Filtered all tables to the same set of surviving report IDs so they stay consistent
+
+4. Loading (Python to MySQL)
+
+Clean tables were written to MySQL with explicit column types and indexes to keep joins fast.
+
+4. Analysis (SQL)
+
+-Built compact staging tables for primary suspect drugs and serious cases, since the full drug table has millions of rows
+-Used joins, grouping, and COUNT(DISTINCT ...) so each report is counted once per drug or reaction
+-Calculated the serious share per drug with a minimum report count to avoid unreliable percentages from tiny groups
+-Saved results as dashboard-ready summary tables
+
+6. Dashboard (Power BI)
+
+A one-page dashboard with KPI cards, demographic charts, top clinical events, top drugs, serious share by drug, and a drug filter. Usage issues are tagged separately so they do not appear as safety findings.
+
+Key Findings
+
+-Volume:  421403 reports. Tirzepatide and semaglutide have the most reports as the primary suspect drug.
+-Seriousness: 220002 or 52.2%  of reports record a serious outcome. The highest shares are for cancer drugs and immunosuppressants.
+-Side effects: The most reported clinical events include pruritus, rash, vomiting, and pyrexia, once usage issues are separated out.
+-Data gaps: 18.1% of reports have no recorded sex and 36% have no recorded age.
+
+Interpretation
+
+-GLP-1 drugs lead the counts because they are widely used and heavily discussed. High report counts reflect usage and attention as well as safety. Vomiting among   the top clinical events fits the known gastrointestinal effects of this class.
+-A high serious share does not mean a drug is more dangerous. Oncology and immunosuppressant drugs are given to very ill patients, so their reports tend to be serious whatever the drug's own risk.
+-Generic terms are not safety signals. Terms such as "Off label use" and "Drug ineffective" describe how a product was used, not a body reaction.
 
 Limitations
 
-1. Reports describe suspected, not proven, drug effects.
-- There is no count of patients exposed, so report counts cannot be turned into risk or incidence.
-- Reporting is voluntary and varies with drug popularity and media attention.
-- Drug names are free text; the active ingredient field was used to reduce inconsistency, but some errors remain.
-- A single quarter of data was analysed, so patterns may not be stable over time.
+-Reports describe suspected, not proven, drug effects
+-There is no count of patients exposed, so counts cannot become risk or incidence
+-Reporting is voluntary and varies with drug popularity and media attention
+-Drug names are free text; the active ingredient field reduces but does not remove inconsistency
+-Only one quarter was analyzed, so patterns may change over time
 
-Recommendations
+Repository Structure
 
-1. Repeat the analysis across several quarters to check whether the patterns are stable.
-2. Add prescription volume data so reporting rates can be calculated.
-3. Have a clinical safety team review the most reported clinical events for the highest-volume drugs.
+faers-safety-review/
+    README.md
+    requirements.txt
+    .gitignore
+    images/
+        dashboard.png
+    scripts/
+        01_explore_demo.py
+        02_explore_reac.py
+        03_explore_drug.py
+        04_explore_outc.py
+        05_merge_analysis.py
+        06_clean_data.py
+        07_load_to_mysql.py
+    sql/
+        01_helper_tables.sql
+        02_analysis_queries.sql
+        03_dashboard_tables.sql
+        04_verification.sql
+    powerbi/
+        faers_dashboard.pbix
+    reports/
+        FDA-Adverse-Event-Analysis-Q3-2026.pdf
+
+How to Reproduce
+
+-Download the FAERS Q3 2026 ASCII files and place them in Data/raw/
+-Install the packages: pip install -r requirements.txt
+-Run the scripts in scripts/ in numbered order, adding your own MySQL credentials locally (never commit them)
+-Run the files in sql/ in numbered order in MySQL Workbench
+-Open powerbi/faers_dashboard.pbix and point it at your local faers_db database
+
+Tools
+
+Python (pandas, SQLAlchemy), MySQL, SQL, Power BI, DAX
