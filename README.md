@@ -1,5 +1,9 @@
 FDA Adverse Event Safety Review: FAERS Q3 2026
 
+![Python](https://img.shields.io/badge/Python-pandas-3776AB?logo=python&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-SQL-4479A1?logo=mysql&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-Dashboard-F2C811?logo=powerbi&logoColor=black)
+
 📌Project Overview
 
 This project is an end-to-end analysis of real-world adverse drug event reports from the FDA Adverse Event Reporting System (FAERS) for the third quarter of 2026. It covers 421403 reports reports and about 1.36 million reported reactions.
